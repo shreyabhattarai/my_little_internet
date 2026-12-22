@@ -31,6 +31,9 @@ const SLIDESHOW_INTERVAL_MS = 2600
 const SHUTDOWN_MS = 1500
 const RESTART_MS = 1700
 const STANDBY_FLASH_MS = 260
+const BOOT_LOGO_MS = 1900
+const BOOT_WELCOME_MS = 1200
+const STARTUP_SOUND_SRC = "/sounds/Windows%20XP%20Startup%20Sound.mp3"
 const BALLOON_DELAY_MS = 900
 const BALLOON_VISIBLE_MS = 5200
 
@@ -88,7 +91,7 @@ function FolderIconFor({ id, isTrashEmpty }) {
 }
 
 export default function ComputerOverlay({ onClose, reducedMotion }) {
-  const [bootProgress, setBootProgress] = useState(0)
+  const [bootPhase, setBootPhase] = useState("logo")
   const [isBooted, setIsBooted] = useState(false)
   const [bootCycle, setBootCycle] = useState(0)
   const [activeFolder, setActiveFolder] = useState("")
@@ -129,6 +132,8 @@ export default function ComputerOverlay({ onClose, reducedMotion }) {
   const startMenuRef = useRef(null)
   const startButtonRef = useRef(null)
   const desktopRef = useRef(null)
+  const mutedRef = useRef(false)
+  const startupAudioRef = useRef(null)
   const dragRef = useRef(null)
   const calendarRef = useRef(null)
   const clockRef = useRef(null)
@@ -138,35 +143,51 @@ export default function ComputerOverlay({ onClose, reducedMotion }) {
     return folderOrder.map((id) => desktopApps.find((app) => app.id === id)).filter(Boolean)
   }, [])
 
+  mutedRef.current = isMuted
+
   const currentFolder = desktopApps.find((app) => app.id === activeFolder)
   const currentPhoto = selectedPhotoIndex !== null ? photos[selectedPhotoIndex] : null
 
-  // boot sequence, a real progress bar instead of a static line of text
+  // boot sequence: logo with sliding blocks, then the welcome screen, then the desktop
   useEffect(() => {
+    function playStartupSound() {
+      if (mutedRef.current) return
+      try {
+        startupAudioRef.current?.pause()
+        const audio = new Audio(STARTUP_SOUND_SRC)
+        audio.volume = 0.6
+        startupAudioRef.current = audio
+        audio.play().catch(() => {})
+      } catch {}
+    }
+
     if (reducedMotion) {
-      setBootProgress(100)
+      setBootPhase("ready")
       setIsBooted(true)
+      playStartupSound()
       return
     }
 
-    let raf = null
-    let value = 0
-
-    function tick() {
-      value += 4 + Math.random() * 9
-      if (value >= 100) {
-        setBootProgress(100)
+    setBootPhase("logo")
+    let welcomeId = null
+    const logoId = window.setTimeout(() => {
+      setBootPhase("welcome")
+      playStartupSound()
+      welcomeId = window.setTimeout(() => {
+        setBootPhase("ready")
         setIsBooted(true)
-        return
-      }
-      setBootProgress(value)
-      raf = window.setTimeout(tick, 90)
-    }
+      }, BOOT_WELCOME_MS)
+    }, BOOT_LOGO_MS)
 
-    raf = window.setTimeout(tick, 240)
-    return () => window.clearTimeout(raf)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => {
+      window.clearTimeout(logoId)
+      window.clearTimeout(welcomeId)
+    }
   }, [reducedMotion, bootCycle])
+
+  useEffect(() => {
+    return () => startupAudioRef.current?.pause()
+  }, [])
 
   // real clock, ticks every second
   useEffect(() => {
@@ -552,7 +573,7 @@ export default function ComputerOverlay({ onClose, reducedMotion }) {
       setSelectedIcon(null)
       setBalloon(null)
       setIsBooted(false)
-      setBootProgress(0)
+      setBootPhase("logo")
       setBootCycle((prev) => prev + 1)
       setShutdownStage(null)
     }, reducedMotion ? 0 : RESTART_MS)
@@ -902,7 +923,7 @@ export default function ComputerOverlay({ onClose, reducedMotion }) {
       <header className={styles.windowBar}>
         <div className={styles.windowTitleGroup}>
           <IconWindowsFlag />
-          <span className={styles.windowTitle}>Computer, fake desktop - Windows XP</span>
+          <span className={styles.windowTitle}>Windows XP</span>
         </div>
         <div className={styles.windowControls}>
           <button type="button" className={styles.decorativeControl} aria-label="Minimize" title="Minimize">
@@ -942,13 +963,46 @@ export default function ComputerOverlay({ onClose, reducedMotion }) {
             <div className={styles.wallpaperStars} />
           </div>
 
-          {!isBooted ? (
+          {!isBooted && bootPhase === "logo" ? (
             <div className={styles.bootScreen}>
-              <IconWindowsFlag size={30} />
-              <p className={styles.bootTitle}>Starting up</p>
-              <div className={styles.bootBarTrack}>
-                <div className={styles.bootBarFill} style={{ width: `${bootProgress}%` }} />
+              <div className={styles.bootLogo}>
+                <IconWindowsFlag size={58} />
+                <div className={styles.bootWordmark}>
+                  <span className={styles.bootMicrosoft}>Microsoft<sup>®</sup></span>
+                  <span className={styles.bootWindows}>
+                    Windows<span className={styles.bootXp}>xp</span>
+                  </span>
+                </div>
               </div>
+              <div className={styles.bootBarTrack} aria-label="Starting Windows">
+                <div className={styles.bootBlocks}>
+                  <i />
+                  <i />
+                  <i />
+                </div>
+              </div>
+              <span className={styles.bootCopyright}>Copyright © Microsoft Corporation</span>
+              <span className={styles.bootBrand}>Microsoft</span>
+            </div>
+          ) : null}
+
+          {!isBooted && bootPhase === "welcome" ? (
+            <div className={styles.welcomeScreen}>
+              <div className={styles.welcomeTopBar} />
+              <div className={styles.welcomeCenter}>
+                <div className={styles.welcomeLeft}>
+                  <IconWindowsFlag size={44} />
+                  <span className={styles.welcomeBrand}>Windows<b>xp</b></span>
+                </div>
+                <div className={styles.welcomeRight}>
+                  <p className={styles.welcomeText}>welcome</p>
+                  <div className={styles.welcomeUser}>
+                    <span className={styles.welcomeAvatar} aria-hidden="true">🙂</span>
+                    <span>Guest</span>
+                  </div>
+                </div>
+              </div>
+              <div className={styles.welcomeBottomBar} />
             </div>
           ) : null}
 

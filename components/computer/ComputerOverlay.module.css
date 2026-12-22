@@ -217,38 +217,173 @@
   background: linear-gradient(180deg, #75c363 0%, #4a9a41 100%);
 }
 
-/* Boot screen */
+/* Boot screen, modelled on the classic XP startup */
 .bootScreen {
   position: absolute;
   inset: 0;
+  z-index: 10;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  background: linear-gradient(180deg, #04102d 0%, #071a44 55%, #04102d 100%);
-  color: #eaf1ff;
+  gap: 28px;
+  background: #000;
+  color: #fff;
+  animation: fadeIn 200ms ease both;
 }
 
-.bootTitle {
-  margin: 0;
-  font-size: 15px;
-  letter-spacing: 0.02em;
+.bootLogo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bootWordmark {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.bootMicrosoft {
+  font-size: 12px;
+  margin-bottom: 2px;
+}
+
+.bootMicrosoft sup {
+  font-size: 7px;
+}
+
+.bootWindows {
+  font-family: "Franklin Gothic Medium", "Trebuchet MS", sans-serif;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.bootXp {
+  margin-left: 3px;
+  font-size: 20px;
+  vertical-align: super;
+  color: #f56b1f;
+  font-style: italic;
 }
 
 .bootBarTrack {
-  width: min(220px, 60%);
-  height: 12px;
-  border: 1px solid #1a3a76;
-  border-radius: 3px;
-  background: #061634;
+  position: relative;
+  width: 124px;
+  height: 14px;
+  border: 2px solid #b6bdd0;
+  border-radius: 5px;
   overflow: hidden;
 }
 
-.bootBarFill {
-  height: 100%;
-  background: linear-gradient(90deg, #2f7bff, #7fd0ff);
-  transition: width 120ms linear;
+.bootBlocks {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  left: 0;
+  display: flex;
+  gap: 2px;
+  animation: bootSlide 1s linear infinite;
+}
+
+.bootBlocks i {
+  width: 9px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, #8fb4ff 0%, #2a5bd7 50%, #8fb4ff 100%);
+}
+
+.bootCopyright,
+.bootBrand {
+  position: absolute;
+  bottom: 8px;
+  font-size: 9px;
+  color: #c8c8c8;
+}
+
+.bootCopyright { left: 10px; }
+.bootBrand { right: 10px; font-size: 11px; font-weight: 700; }
+
+/* Welcome screen */
+.welcomeScreen {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  background: #5a7edc;
+  color: #fff;
+  animation: fadeIn 260ms ease both;
+}
+
+.welcomeTopBar,
+.welcomeBottomBar {
+  flex: none;
+  height: 14%;
+  background: #00309c;
+}
+
+.welcomeBottomBar {
+  border-top: 2px solid;
+  border-image: linear-gradient(90deg, transparent, #f5a35a, transparent) 1;
+}
+
+.welcomeCenter {
+  flex: 1;
+  display: flex;
+  background: radial-gradient(circle at 25% 50%, #7ea0ee 0%, #5a7edc 60%);
+}
+
+.welcomeLeft,
+.welcomeRight {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 7%;
+}
+
+.welcomeLeft { align-items: flex-end; }
+
+.welcomeBrand {
+  font-family: "Franklin Gothic Medium", "Trebuchet MS", sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.welcomeBrand b {
+  font-size: 14px;
+  vertical-align: super;
+  color: #ffb27a;
+  font-style: italic;
+}
+
+.welcomeText {
+  margin: 0;
+  font-family: "Trebuchet MS", sans-serif;
+  font-size: 34px;
+  font-style: italic;
+  animation: welcomeIn 600ms ease both;
+}
+
+.welcomeUser {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  animation: welcomeIn 600ms 200ms ease both;
+}
+
+.welcomeAvatar {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  background: #fff;
+  border: 2px solid #e8eefc;
+  border-radius: 6px;
 }
 
 /* Icons */
@@ -1498,6 +1633,16 @@
   white-space: nowrap;
 }
 
+@keyframes bootSlide {
+  from { transform: translateX(-60px); }
+  to { transform: translateX(124px); }
+}
+
+@keyframes welcomeIn {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
 @keyframes heartPop {
   0% { transform: scale(1); }
   50% { transform: scale(1.4); }
@@ -1669,6 +1814,11 @@
   .calendarPopup,
   .balloon,
   .displayDialog,
+  .bootScreen,
+  .bootBlocks,
+  .welcomeScreen,
+  .welcomeText,
+  .welcomeUser,
   .favoriteActive,
   .slideProgress,
   .notepad,
