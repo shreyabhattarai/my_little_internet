@@ -153,6 +153,60 @@
   opacity: 0.85;
 }
 
+.wallpaper,
+.wallpaperSun,
+.wallpaperHillFar,
+.wallpaperHillNear {
+  transition: background 700ms ease, opacity 700ms ease;
+}
+
+.wallpaperSun {
+  animation: sunFloat 9s ease-in-out infinite;
+}
+
+.wallpaperStars {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 700ms ease;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent),
+    radial-gradient(1px 1px at 28% 32%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 46% 12%, #fff, transparent),
+    radial-gradient(1px 1px at 63% 26%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 78% 14%, #fff, transparent),
+    radial-gradient(1px 1px at 90% 34%, #fff, transparent),
+    radial-gradient(1px 1px at 38% 44%, #fff, transparent);
+  animation: twinkle 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.wallpaper_sunset {
+  background: linear-gradient(180deg, #3b2a73 0%, #c2557a 42%, #f59a5b 72%, #ffd48a 100%);
+}
+
+.wallpaper_sunset .wallpaperSun {
+  top: 34%;
+  background: radial-gradient(circle, #fff1c2 0%, #ff9d4d 55%, rgba(255, 157, 77, 0) 75%);
+}
+
+.wallpaper_sunset .wallpaperHillFar { background: linear-gradient(180deg, #7a4a6e 0%, #4a2d58 100%); }
+.wallpaper_sunset .wallpaperHillNear { background: linear-gradient(180deg, #5b3a63 0%, #2f1f44 100%); }
+
+.wallpaper_night {
+  background: linear-gradient(180deg, #050d2b 0%, #0f2158 55%, #25407f 100%);
+}
+
+.wallpaper_night .wallpaperSun {
+  top: 10%;
+  width: 9%;
+  background: radial-gradient(circle, #ffffff 0%, #dfe8ff 45%, rgba(223, 232, 255, 0) 72%);
+}
+
+.wallpaper_night .wallpaperHillFar { background: linear-gradient(180deg, #1c3d4f 0%, #10283a 100%); }
+.wallpaper_night .wallpaperHillNear { background: linear-gradient(180deg, #17354a 0%, #0a1c2c 100%); }
+.wallpaper_night .wallpaperStars { opacity: 1; }
+
 .wallpaperHillNear {
   position: absolute;
   left: -15%;
@@ -250,6 +304,20 @@
   transform-origin: 84% 8%;
 }
 
+.explorerBar {
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.explorerDragging {
+  box-shadow: 0 26px 50px rgba(3, 23, 64, 0.6);
+}
+
+.explorerDragging .explorerBar {
+  cursor: grabbing;
+}
+
 .explorerOpening {
   animation: explorerPopIn 260ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
@@ -282,6 +350,7 @@
 }
 
 .explorerMinimize,
+.explorerMaximize,
 .explorerClose {
   border: 1px solid #ffffff;
   border-radius: 3px;
@@ -295,7 +364,8 @@
   color: #fff;
 }
 
-.explorerMinimize {
+.explorerMinimize,
+.explorerMaximize {
   background: linear-gradient(180deg, #5aa4ff 0%, #1a5fdb 100%);
 }
 
@@ -304,6 +374,7 @@
 }
 
 .explorerMinimize:hover,
+.explorerMaximize:hover,
 .explorerClose:hover {
   filter: brightness(1.12);
 }
@@ -341,6 +412,36 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.explorerMaximized {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 0;
+  transition: none;
+}
+
+.explorerStatus {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 10px;
+  font-size: 11px;
+  color: #234f8a;
+  background: #ece9d8;
+  border-top: 1px solid #c3cde0;
+}
+
+.explorerStatus span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.trashRemoving {
+  animation: trashOut 260ms ease both;
 }
 
 .explorerLayout {
@@ -447,6 +548,7 @@
 }
 
 .photoThumbFrame {
+  position: relative;
   display: block;
   aspect-ratio: 4 / 3;
   background: #12294f;
@@ -515,6 +617,163 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
+}
+
+.filmstripFrame {
+  position: relative;
+  cursor: zoom-in;
+}
+
+.filmstripZoomed {
+  cursor: zoom-out;
+}
+
+.filmstripZoomed .filmstripImage {
+  transition: transform-origin 80ms linear;
+}
+
+.favoriteButton {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  background: rgba(10, 20, 40, 0.55);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 160ms ease, color 160ms ease;
+}
+
+.favoriteButton:hover {
+  transform: scale(1.15);
+}
+
+.favoriteActive {
+  color: #ff6b8a;
+  animation: heartPop 320ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.slideProgress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: #7fd0ff;
+  animation-name: slideProgress;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+.filmstripCounter {
+  font-weight: 400;
+  color: #6a86a8;
+}
+
+.thumbHeart {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  color: #ff6b8a;
+  font-size: 13px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.noteRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  background: transparent;
+  border: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.noteList li:hover {
+  border-color: #6f9ad6;
+  background: #eef6ff;
+}
+
+.notepad {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 220px;
+  gap: 6px;
+  animation: photoFadeIn 220ms ease both;
+}
+
+.notepadMenu {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.notepadMenu button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  padding: 3px 8px;
+  color: #194579;
+  background: linear-gradient(180deg, #ffffff 0%, #dcecff 100%);
+  border: 1px solid #5c8bc4;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.notepadMenu .notepadDanger {
+  color: #fff;
+  background: linear-gradient(180deg, #f08163 0%, #c23115 100%);
+  border-color: #8f2410;
+}
+
+.notepadSaved {
+  margin-left: auto;
+  font-size: 11px;
+  color: #3f7a3f;
+}
+
+.notepadTitle {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 6px;
+  color: #1d4070;
+  border: 1px solid #9db6d8;
+  background: #fff;
+}
+
+.notepadArea {
+  flex: 1;
+  min-height: 120px;
+  resize: none;
+  padding: 8px;
+  font-family: "Courier New", monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #111;
+  background: #fffff8;
+  border: 1px solid #9db6d8;
+  outline: none;
+}
+
+.notepadArea:focus,
+.notepadTitle:focus {
+  border-color: #316ac5;
+}
+
+.notepadStatus {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #4a6488;
 }
 
 .filmstripImage {
@@ -805,11 +1064,24 @@
   border-left: 1px solid #d1e0f5;
 }
 
-.startMenuColumnSide span {
+.startMenuColumnSide span,
+.startMenuColumnSide button {
   font-size: 11px;
   color: #5b7194;
   padding: 6px 8px;
   cursor: default;
+  text-align: left;
+  background: transparent;
+  border: none;
+}
+
+.startMenuColumnSide button {
+  cursor: pointer;
+}
+
+.startMenuColumnSide button:hover {
+  background: #316ac5;
+  color: #fff;
 }
 
 .startMenuFooter {
@@ -1021,17 +1293,244 @@
 
 .systemTray {
   flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
   background: linear-gradient(180deg, #1c7fe0 0%, #0b57b0 100%);
   border: 1px solid #094e96;
   border-radius: 3px 0 0 3px;
-  padding: 3px 10px;
-  cursor: default;
+  padding: 3px 6px;
+}
+
+.trayButton {
+  background: transparent;
+  border: none;
+  padding: 0 4px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+.trayButton:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.displayDialog {
+  width: min(300px, 88%);
+  padding: 12px;
+  background: #ece9d8;
+  border: 1px solid #0a3fa8;
+  border-radius: 6px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+  color: #111;
+  animation: dialogIn 200ms ease both;
+}
+
+.displayHint {
+  margin: 6px 0;
+  font-size: 11px;
+}
+
+.displayChoices {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.displayChoice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  font-size: 11px;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.displayChoiceActive {
+  border-color: #316ac5;
+  background: rgba(49, 106, 197, 0.15);
+}
+
+.displaySwatch {
+  width: 64px;
+  height: 46px;
+  border: 1px solid #333;
+}
+
+.swatch_bliss { background: linear-gradient(180deg, #2f7fe0 0%, #bfe2f7 60%, #5fae54 61%, #4a9a41 100%); }
+.swatch_sunset { background: linear-gradient(180deg, #3b2a73 0%, #f59a5b 60%, #5b3a63 61%, #2f1f44 100%); }
+.swatch_night { background: linear-gradient(180deg, #050d2b 0%, #25407f 60%, #1c3d4f 61%, #0a1c2c 100%); }
+
+.taskbarButton {
+  animation: taskbarPop 240ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.contextMenu {
+  position: absolute;
+  z-index: 7;
+  margin: 0;
+  padding: 2px;
+  list-style: none;
+  min-width: 170px;
+  background: #fdfdfb;
+  border: 1px solid #8a8f98;
+  box-shadow: 3px 3px 6px rgba(0, 0, 0, 0.4);
+  animation: fadeIn 120ms ease both;
+}
+
+.contextMenu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 5px 22px 5px 12px;
+  font-size: 12px;
+  color: #111;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.contextMenu button:hover,
+.contextMenu button:focus-visible {
+  background: #316ac5;
+  color: #fff;
+  outline: none;
+}
+
+.contextSeparator {
+  height: 1px;
+  margin: 3px 2px;
+  background: #c9ccd2;
+}
+
+.calendarPopup {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  z-index: 6;
+  width: 200px;
+  padding: 8px;
+  background: #ece9d8;
+  border: 1px solid #0a3fa8;
+  border-radius: 6px 6px 0 6px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  color: #111;
+  transform-origin: 100% 100%;
+  animation: startMenuIn 200ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.calendarTitle {
+  margin: 0 0 6px;
+  padding: 3px 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(180deg, #3a8ceb 0%, #0a3fa8 100%);
+  border-radius: 3px;
+}
+
+.calendarGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+  font-size: 11px;
+}
+
+.calendarGrid span {
+  padding: 3px 0;
+  border-radius: 2px;
+}
+
+.calendarGrid .calendarWeekday {
+  font-weight: 700;
+  color: #0a3fa8;
+}
+
+.calendarGrid .calendarToday {
+  background: #316ac5;
+  color: #fff;
+  font-weight: 700;
+}
+
+.calendarTime {
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: #333;
+}
+
+.balloon {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 5;
+  max-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  text-align: left;
+  font-size: 11px;
+  color: #111;
+  background: #ffffe1;
+  border: 1px solid #111;
+  border-radius: 6px;
+  cursor: pointer;
+  animation: balloonIn 360ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.balloon strong {
+  font-size: 12px;
 }
 
 .clock {
   color: #ffffff;
   font-size: 11px;
   white-space: nowrap;
+}
+
+@keyframes heartPop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.4); }
+  100% { transform: scale(1); }
+}
+
+@keyframes slideProgress {
+  from { width: 0; }
+  to { width: 100%; }
+}
+
+@keyframes trashOut {
+  to { opacity: 0; transform: translateX(24px); }
+}
+
+@keyframes sunFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(8px); }
+}
+
+@keyframes twinkle {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(0.45); }
+}
+
+@keyframes taskbarPop {
+  from { opacity: 0; transform: translateY(8px) scale(0.92); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes balloonIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.9); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes iconIn {
@@ -1163,6 +1662,17 @@
   .explorerClosing,
   .filmstripImage,
   .startMenu,
+  .wallpaperSun,
+  .wallpaperStars,
+  .taskbarButton,
+  .contextMenu,
+  .calendarPopup,
+  .balloon,
+  .displayDialog,
+  .favoriteActive,
+  .slideProgress,
+  .notepad,
+  .trashRemoving,
   .shutdownBackdrop,
   .shutdownDialog,
   .powerScreen,
