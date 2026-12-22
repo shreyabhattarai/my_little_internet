@@ -56,6 +56,32 @@ const DECOR = ROOM_DECOR.map((item) => ({
   src: IMAGE_SOURCES[item.id]
 }))
 
+function getComputerFocusCenter(zone, fallbackCenter) {
+  if (!zone) return fallbackCenter
+  const rect = getComputerScreenWorldRect(zone)
+  return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+}
+
+function getComputerScreenWorldRect(zone) {
+  const f = COMPUTER_SCREEN_FRACTION
+  return {
+    x: zone.x + zone.width * f.left,
+    y: zone.y + zone.height * f.top,
+    width: zone.width * (f.right - f.left),
+    height: zone.height * (f.bottom - f.top)
+  }
+}
+
+// Zoom the camera until the monitor glass fills most of the viewport without overflowing it
+function getComputerFocusZoom(zone, screenSize) {
+  if (!zone) return COMPUTER_FOCUS_MIN_SCALE
+  const rect = getComputerScreenWorldRect(zone)
+  const cover = Math.max(screenSize.width / WORLD_WIDTH, screenSize.height / WORLD_HEIGHT)
+  const fitWidth = (COMPUTER_SCREEN_MAX_WIDTH_RATIO * screenSize.width) / (rect.width * cover)
+  const fitHeight = (COMPUTER_SCREEN_MAX_HEIGHT_RATIO * screenSize.height) / (rect.height * cover)
+  return clamp(Math.min(fitWidth, fitHeight), COMPUTER_FOCUS_MIN_SCALE, COMPUTER_FOCUS_MAX_SCALE)
+}
+
 const SPEAKER_ZONE_ID = "musicArea"
 const COMPUTER_ZONE_ID = "computer"
 const PHOTO_FRAME_ZONE_ID = "photoFrame"
@@ -63,7 +89,15 @@ const WINDOW_ZONE_ID = "window"
 const ARCADE_ZONE_ID = "arcade"
 const DESK_ZONE_ID = "desk"
 const SPEAKER_FOCUS_SCALE = 2.1
-const COMPUTER_FOCUS_SCALE = 3.15
+const COMPUTER_FOCUS_MIN_SCALE = 3
+const COMPUTER_FOCUS_MAX_SCALE = 6
+// Where the monitor glass sits inside computer.png, as fractions of the image
+const COMPUTER_SCREEN_FRACTION = Object.freeze({ left: 0.1224, right: 0.8776, top: 0.16, bottom: 0.576 })
+// Share of the viewport the monitor glass may fill when focused
+const COMPUTER_SCREEN_MAX_WIDTH_RATIO = 0.8
+const COMPUTER_SCREEN_MAX_HEIGHT_RATIO = 0.68
+// The fake desktop is laid out at this width, then scaled to fit the glass
+const COMPUTER_DESIGN_WIDTH = 800
 const ARCADE_FOCUS_SCALE = 2.65
 const PHOTO_FRAME_FOCUS_SCALE = 2.45
 const WINDOW_FOCUS_SCALE = 2.45
@@ -799,6 +833,9 @@ export default function RoomCanvas({ onZoneModal, onZoneUseless, period = "day",
 
   const speakerCenter = getZoneCenter(speakerZone, null)
   const computerCenter = getZoneCenter(computerZone, null)
+  // a fresh object each render, the camera clamps its center in place
+  const computerFocusCenter = getComputerFocusCenter(computerZone, computerCenter)
+  const computerFocusZoom = getComputerFocusZoom(computerZone, screenSize)
   const photoFrameCenter = getZoneCenter(photoFrameZone, null)
   const windowCenter = getZoneCenter(windowZone, null)
   const arcadeCenter = getZoneCenter(arcadeZone, null)
@@ -821,7 +858,7 @@ export default function RoomCanvas({ onZoneModal, onZoneUseless, period = "day",
     : speakerFocused || speakerClosing
     ? speakerCenter
     : computerFocused || computerClosing
-      ? computerCenter
+      ? computerFocusCenter
       : arcadeFocused || arcadeClosing
         ? arcadeCenter
         : null
@@ -865,7 +902,7 @@ export default function RoomCanvas({ onZoneModal, onZoneUseless, period = "day",
     : speakerFocused
       ? SPEAKER_FOCUS_SCALE
       : computerFocused
-        ? COMPUTER_FOCUS_SCALE
+        ? computerFocusZoom
         : windowFocused
           ? WINDOW_FOCUS_SCALE
         : arcadeFocused
@@ -958,6 +995,48 @@ export default function RoomCanvas({ onZoneModal, onZoneUseless, period = "day",
     () => resolveOverlayAnchorStyle("computer", screenSize),
     [screenSize]
   )
+
+  // Maps the monitor glass to its on-screen rectangle at the final focus camera
+  const computerScreenLayout = useMemo(() => {
+    if (!computerZone || !viewportSize.width || !viewportSize.height) return null
+
+    const { shiftX: focusShiftX, shiftY: focusShiftY } = computeCameraShift({
+      viewportWidth: viewportSize.width,
+      viewportHeight: viewportSize.height,
+      worldWidth: WORLD_WIDTH,
+      worldHeight: WORLD_HEIGHT,
+      activeCenter: getComputerFocusCenter(computerZone, null),
+      zoom: computerFocusZoom,
+      target: FOCUS_TARGET_CENTER
+    })
+
+    const stageLeft = (screenSize.width - stageWidth) / 2
+    const stageTop = (screenSize.height - stageHeight) / 2
+    const toScreenX = (worldX) =>
+      stageLeft + Math.round(focusShiftX) + (worldX / WORLD_WIDTH) * viewportSize.width * computerFocusZoom
+    const toScreenY = (worldY) =>
+      stageTop + Math.round(focusShiftY) + (worldY / WORLD_HEIGHT) * viewportSize.height * computerFocusZoom
+
+    const rect = getComputerScreenWorldRect(computerZone)
+    const left = toScreenX(rect.x)
+    const right = toScreenX(rect.x + rect.width)
+    const top = toScreenY(rect.y)
+    const bottom = toScreenY(rect.y + rect.height)
+    const width = right - left
+    const height = bottom - top
+    const designHeight = Math.round((COMPUTER_DESIGN_WIDTH * height) / width)
+
+    return {
+      anchor: {
+        left: `${left + width / 2}px`,
+        top: `${top + height / 2}px`,
+        width: `${width}px`,
+        height: `${height}px`
+      },
+      scale: width / COMPUTER_DESIGN_WIDTH,
+      designHeight
+    }
+  }, [computerZone, computerFocusZoom, screenSize, stageHeight, stageWidth, viewportSize])
 
   const arcadeOverlayStyle = useMemo(
     () => resolveOverlayAnchorStyle("arcade", screenSize),
@@ -1169,14 +1248,28 @@ return (
       ) : null}
       {showComputerOverlay || computerClosing ? (
         <div
-          style={computerOverlayStyle}
+          style={computerScreenLayout ? computerScreenLayout.anchor : computerOverlayStyle}
           className={
-            computerClosing
+            (computerClosing
               ? styles.computerOverlayAnchor + " " + styles.computerOverlayClosing
-              : styles.computerOverlayAnchor + " " + styles.computerOverlayOpen
+              : styles.computerOverlayAnchor + " " + styles.computerOverlayOpen) +
+            (computerScreenLayout ? " " + styles.computerScreenFit : "")
           }
         >
-          <ComputerOverlay onClose={closeComputerFocus} reducedMotion={reducedMotion} />
+          {computerScreenLayout ? (
+            <div
+              className={styles.computerScreenScaler}
+              style={{
+                width: `${COMPUTER_DESIGN_WIDTH}px`,
+                height: `${computerScreenLayout.designHeight}px`,
+                transform: `scale(${computerScreenLayout.scale})`
+              }}
+            >
+              <ComputerOverlay fit onClose={closeComputerFocus} reducedMotion={reducedMotion} />
+            </div>
+          ) : (
+            <ComputerOverlay onClose={closeComputerFocus} reducedMotion={reducedMotion} />
+          )}
         </div>
       ) : null}
       {showArcadeOverlay || arcadeClosing ? (

@@ -90,7 +90,7 @@ function FolderIconFor({ id, isTrashEmpty }) {
   return <IconFolder />
 }
 
-export default function ComputerOverlay({ onClose, reducedMotion }) {
+export default function ComputerOverlay({ onClose, reducedMotion, fit = false }) {
   const [bootPhase, setBootPhase] = useState("logo")
   const [isBooted, setIsBooted] = useState(false)
   const [bootCycle, setBootCycle] = useState(0)
@@ -454,8 +454,9 @@ export default function ComputerOverlay({ onClose, reducedMotion }) {
     if (!isBooted || shutdownStage) return
     event.preventDefault()
     const rect = desktopRef.current.getBoundingClientRect()
-    const x = Math.min(event.clientX - rect.left, rect.width - 190)
-    const y = Math.min(event.clientY - rect.top, rect.height - 130)
+    const scale = rect.width / desktopRef.current.offsetWidth || 1
+    const x = Math.min((event.clientX - rect.left) / scale, desktopRef.current.offsetWidth - 190)
+    const y = Math.min((event.clientY - rect.top) / scale, desktopRef.current.offsetHeight - 170)
     setIsStartMenuOpen(false)
     setIsCalendarOpen(false)
     setContextMenu({ x: Math.max(4, x), y: Math.max(4, y) })
@@ -486,12 +487,13 @@ export default function ComputerOverlay({ onClose, reducedMotion }) {
   function handleTitlePointerMove(event) {
     const drag = dragRef.current
     if (!drag || !desktopRef.current) return
-    const rect = desktopRef.current.getBoundingClientRect()
-    const x = drag.originX + event.clientX - drag.startX
-    const y = drag.originY + event.clientY - drag.startY
+    const desktop = desktopRef.current
+    const scale = desktop.getBoundingClientRect().width / desktop.offsetWidth || 1
+    const x = drag.originX + (event.clientX - drag.startX) / scale
+    const y = drag.originY + (event.clientY - drag.startY) / scale
     setWindowOffset({
-      x: Math.max(-rect.width * 0.6, Math.min(rect.width * 0.6, x)),
-      y: Math.max(-12, Math.min(rect.height - 70, y))
+      x: Math.max(-desktop.offsetWidth * 0.6, Math.min(desktop.offsetWidth * 0.6, x)),
+      y: Math.max(-12, Math.min(desktop.offsetHeight - 70, y))
     })
   }
 
@@ -917,9 +919,10 @@ export default function ComputerOverlay({ onClose, reducedMotion }) {
 
   return (
     <section
-      className={`${styles.frame} ${isFrameMaximized ? styles.frameMaximized : ""}`}
+      className={`${styles.frame} ${fit ? styles.frameFit : ""} ${isFrameMaximized ? styles.frameMaximized : ""}`}
       aria-label="Computer desktop overlay"
     >
+      {!fit ? (
       <header className={styles.windowBar}>
         <div className={styles.windowTitleGroup}>
           <IconWindowsFlag />
@@ -948,6 +951,7 @@ export default function ComputerOverlay({ onClose, reducedMotion }) {
           </button>
         </div>
       </header>
+      ) : null}
 
       <div className={styles.desktopShell}>
         <div

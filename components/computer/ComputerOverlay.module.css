@@ -15,6 +15,43 @@
   transition: width 420ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
+/* Fills the monitor glass; the parent scales a fixed-size layout to fit */
+.frameFit {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  transition: none;
+  position: relative;
+}
+
+.frameFit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0) 38%);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.28);
+}
+
+.frameFit .desktopShell {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+}
+
+.frameFit .desktopBooting,
+.frameFit .desktopReady {
+  height: 100%;
+  border: none;
+  transition: none;
+}
+
 .frameMaximized {
   width: min(97vw, 1320px);
 }

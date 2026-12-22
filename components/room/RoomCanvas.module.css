@@ -101,6 +101,16 @@
   transform: translate(-50%, -50%) scale(0.86);
 }
 
+.computerScreenFit {
+  overflow: hidden;
+  border-radius: 2px;
+  background: #000;
+}
+
+.computerScreenScaler {
+  transform-origin: 0 0;
+}
+
 .arcadeOverlayAnchor {
   position: absolute;
   transform: translate(-50%, -50%);
