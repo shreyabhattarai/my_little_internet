@@ -5,7 +5,7 @@ import styles from "./Modal.module.css"
 
 const MODAL_TRANSITION_MS = 320
 
-export default function Modal({ title, icon, onClose, children, closeDelay = MODAL_TRANSITION_MS }) {
+export default function Modal({ title, icon, onClose, children, closeDelay = MODAL_TRANSITION_MS, compact = false }) {
   const panelRef = useRef(null)
   const closeTimerRef = useRef(null)
   const [isClosing, setIsClosing] = useState(false)
@@ -52,7 +52,7 @@ export default function Modal({ title, icon, onClose, children, closeDelay = MOD
       if (e.target === e.currentTarget) requestClose()
     }}>
       <div
-        className={isClosing ? `${styles.panel} ${styles.panelClosing}` : `${styles.panel} ${styles.panelOpen}`}
+        className={`${styles.panel} ${isClosing ? styles.panelClosing : styles.panelOpen} ${compact ? styles.compact : ""}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}

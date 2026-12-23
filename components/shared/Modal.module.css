@@ -138,3 +138,20 @@
     animation: none;
   }
 }
+
+.compact {
+  max-width: 640px;
+  max-height: 94vh;
+  max-height: 94dvh;
+  padding: 12px;
+}
+
+.compact .title {
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+}
+
+.compact .closeButton {
+  top: 10px;
+  right: 10px;
+}
