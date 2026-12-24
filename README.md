@@ -24,6 +24,8 @@ wired into the room yet.
   and a trash folder
 - A speaker that plays music straight from your own `public/audio`
   folders, picked up automatically, no code changes needed
+- Floating music notes stay anchored to the speaker as the room scales
+  with browser zoom, screen size, and camera movement
 - A window and a photo frame with their own focused camera views
 - A bookshelf and a desk feed with small personal content
 - A hidden key sequence easter egg

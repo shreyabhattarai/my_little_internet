@@ -33,6 +33,11 @@
   will-change: transform;
 }
 
+.musicNotesWorld {
+  position: absolute;
+  transform-origin: 0 0;
+}
+
 .musicNote {
   position: absolute;
   left: calc(var(--note-x, 0) * 1px);

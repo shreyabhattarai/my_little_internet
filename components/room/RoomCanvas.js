@@ -1210,21 +1210,30 @@ return (
         />
         {isSpeakerPlaying && !reducedMotion ? (
           <div className={styles.musicNotesLayer} style={cameraTransformStyle} aria-hidden="true">
-            {["♪", "♫", "♬", "♪"].map((note, index) => (
-              <span
-                key={index}
-                className={styles.musicNote}
-                style={{
-                  "--note-x": `${speakerMusicOrigin.x + index * 11}`,
-                  "--note-y": `${speakerMusicOrigin.y + (index % 2 === 0 ? 0 : 6)}`,
-                  "--drift-x": `${index % 2 === 0 ? 16 : -12}px`,
-                  "--delay": `${index * 0.95}s`,
-                  "--duration": `${4.6 + index * 0.35}s`
-                }}
-              >
-                {note}
-              </span>
-            ))}
+            <div
+              className={styles.musicNotesWorld}
+              style={{
+                width: WORLD_WIDTH,
+                height: WORLD_HEIGHT,
+                transform: `scale(${stageWidth / WORLD_WIDTH}, ${stageHeight / WORLD_HEIGHT})`
+              }}
+            >
+              {["♪", "♫", "♬", "♪"].map((note, index) => (
+                <span
+                  key={index}
+                  className={styles.musicNote}
+                  style={{
+                    "--note-x": `${speakerMusicOrigin.x + index * 11}`,
+                    "--note-y": `${speakerMusicOrigin.y + (index % 2 === 0 ? 0 : 6)}`,
+                    "--drift-x": `${index % 2 === 0 ? 16 : -12}px`,
+                    "--delay": `${index * 0.95}s`,
+                    "--duration": `${4.6 + index * 0.35}s`
+                  }}
+                >
+                  {note}
+                </span>
+              ))}
+            </div>
           </div>
         ) : null}
       </div>
