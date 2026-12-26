@@ -1,0 +1,69 @@
+.anchor {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.bubble {
+  position: absolute;
+  bottom: 14px;
+  left: 0;
+  width: max-content;
+  max-width: 260px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 2px solid #3a2418;
+  border-radius: 14px;
+  background: #fff8ea;
+  color: #3a2418;
+  font-size: 18px;
+  line-height: 1.3;
+  text-align: center;
+  transform: translateX(-50%);
+  animation: bubbleIn 180ms ease-out;
+}
+
+.bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  border-right: 2px solid #3a2418;
+  border-bottom: 2px solid #3a2418;
+  background: #fff8ea;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.heart {
+  position: absolute;
+  top: 20px;
+  color: #ff6f91;
+  font-size: 24px;
+  line-height: 1;
+  opacity: 0;
+  text-shadow: 0 0 6px rgba(255, 111, 145, 0.6);
+  animation: heartFloat 1200ms ease-out;
+}
+
+@keyframes bubbleIn {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px) scale(0.85);
+  }
+}
+
+@keyframes heartFloat {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-50px) scale(1.1);
+  }
+}

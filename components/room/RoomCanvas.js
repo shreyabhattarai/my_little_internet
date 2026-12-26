@@ -30,6 +30,10 @@ import {
   WINDOW_VIEWPORT
 } from "@/lib/worldConfig"
 import { persistentSpeakerPlayer } from "@/lib/speakerPlayer"
+import RoomLoader from "./RoomLoader"
+import CatReaction from "./CatReaction"
+import { useCat } from "./useCat"
+import { getCatPose } from "@/lib/cat"
 
 const IMAGE_SOURCES = {
   room: "/images/assets/room.png",
@@ -89,6 +93,9 @@ const PHOTO_FRAME_ZONE_ID = "photoFrame"
 const WINDOW_ZONE_ID = "window"
 const ARCADE_ZONE_ID = "arcade"
 const DESK_ZONE_ID = "desk"
+const CAT_ZONE_ID = "cat"
+// where the paws are inside cat.png, as a fraction of its height
+const CAT_FEET_FRACTION = 0.89
 const SPEAKER_FOCUS_SCALE = 2.1
 const COMPUTER_FOCUS_MIN_SCALE = 3
 const COMPUTER_FOCUS_MAX_SCALE = 6
@@ -113,10 +120,12 @@ const MIN_ZOOM_ALL_DEVICES = 1.06
 const POINTER_PARALLAX_STRENGTH = 46
 // smoothing factor for parallax easing, lower is smoother and slower
 const PARALLAX_LERP = 0.10
-// loader stays up at least this long so it does not just flash
-const MIN_LOADER_MS = 500
-// how long the loader fade out css transition runs, keep in sync with css
-const LOADER_FADE_MS = 420
+// loader stays up at least this long, longer on the first visit of a session so the scene can play
+const FIRST_VISIT_LOADER_MS = 1800
+const REPEAT_VISIT_LOADER_MS = 500
+const LOADER_SEEN_STORAGE_KEY = "mli-loader-seen"
+// how long the loader exit css transition runs, keep in sync with RoomLoader.module.css
+const LOADER_EXIT_MS = 900
 
 function getDeviceZoom(width, height) {
   if (width > 1366) return MIN_ZOOM_ALL_DEVICES
@@ -124,6 +133,23 @@ function getDeviceZoom(width, height) {
   // Compute zoom from room-to-screen ratios and stop once either axis is matched.
   const zoomToMatchAxis = Math.min(WORLD_WIDTH / width, WORLD_HEIGHT / height)
   return clamp(zoomToMatchAxis, MIN_ZOOM_ALL_DEVICES, 1.24)
+}
+
+// storage can be blocked, in which case every visit counts as the first
+function getLoaderHoldMs() {
+  try {
+    return window.sessionStorage.getItem(LOADER_SEEN_STORAGE_KEY) ? REPEAT_VISIT_LOADER_MS : FIRST_VISIT_LOADER_MS
+  } catch {
+    return FIRST_VISIT_LOADER_MS
+  }
+}
+
+function markLoaderSeen() {
+  try {
+    window.sessionStorage.setItem(LOADER_SEEN_STORAGE_KEY, "true")
+  } catch {
+    // nothing to remember without storage
+  }
 }
 
 function loadImage(src) {
@@ -157,6 +183,25 @@ function drawImageCover(ctx, image, dx, dy, dWidth, dHeight) {
   }
 
   ctx.drawImage(image, sx, sy, sWidth, sHeight, dx, dy, dWidth, dHeight)
+}
+
+function drawCat(ctx, image, item, pose) {
+  const pivotX = item.x + item.width / 2
+  const pivotY = item.y + item.height * CAT_FEET_FRACTION
+
+  ctx.save()
+  if (pose.peeking) {
+    // hide whatever is below the desk surface so the cat rises from behind it
+    ctx.beginPath()
+    ctx.rect(item.x - item.width, item.y - item.height, item.width * 3, pivotY - item.y + item.height)
+    ctx.clip()
+  }
+  ctx.globalAlpha = pose.alpha
+  ctx.translate(pivotX + pose.x, pivotY + pose.y)
+  ctx.rotate(pose.rotation)
+  ctx.scale(pose.scaleX, pose.scaleY)
+  ctx.drawImage(image, item.x - pivotX, item.y - pivotY, item.width, item.height)
+  ctx.restore()
 }
 
 function pointInZone(x, y, zone) {
@@ -207,10 +252,13 @@ export default function RoomCanvas({ onZoneModal, onZoneUseless, period = "day",
   const keysRef = useRef({})
   const imagesRef = useRef({})
   const hasNotifiedReadyRef = useRef(false)
+  const { catRef, reaction: catReaction, pet } = useCat()
   // bump this to force a re-render when camera position changes outside react state
   const [, forceRender] = useReducer((n) => n + 1, 0)
   const [assetsReady, setAssetsReady] = useState(false)
   const [loaderVisible, setLoaderVisible] = useState(true)
+  const [loadProgress, setLoadProgress] = useState(0)
+  const [loaderHoldMs, setLoaderHoldMs] = useState(FIRST_VISIT_LOADER_MS)
   const [speakerFocused, setSpeakerFocused] = useState(false)
   const [showSpeakerOverlay, setShowSpeakerOverlay] = useState(false)
   const [speakerClosing, setSpeakerClosing] = useState(false)
@@ -414,13 +462,17 @@ export default function RoomCanvas({ onZoneModal, onZoneUseless, period = "day",
         setArcadeFocused(true)
         return
       }
+      if (zone.id === CAT_ZONE_ID) {
+        pet()
+        return
+      }
       if (zone.type === "modal") {
         onZoneModal(zone.modal)
       } else if (zone.type === "useless") {
         onZoneUseless(zone.uselessId)
       }
     },
-    [onZoneModal, onZoneUseless]
+    [onZoneModal, onZoneUseless, pet]
   )
 
   const closeSpeakerFocus = useCallback(() => {
@@ -679,9 +731,15 @@ export default function RoomCanvas({ onZoneModal, onZoneUseless, period = "day",
       PHOTO_FRAME_DISPLAY_SRC
     ]
 
+    const holdMs = getLoaderHoldMs()
+    let loadedCount = 0
+    setLoaderHoldMs(holdMs)
+
     Promise.all(
       sources.map(async (src) => {
         const image = await loadImage(src)
+        loadedCount += 1
+        if (!cancelled) setLoadProgress(loadedCount / sources.length)
         return [src, image]
       })
     ).then((entries) => {
@@ -692,9 +750,10 @@ export default function RoomCanvas({ onZoneModal, onZoneUseless, period = "day",
 
       // hold the loader for a minimum time so fast loads do not just flash
       const elapsed = performance.now() - loadStart
-      const remaining = Math.max(MIN_LOADER_MS - elapsed, 0)
+      const remaining = Math.max(holdMs - elapsed, 0)
       readyTimeout = setTimeout(() => {
         if (cancelled) return
+        markLoaderSeen()
         setAssetsReady(true)
         if (!hasNotifiedReadyRef.current) {
           hasNotifiedReadyRef.current = true
@@ -709,10 +768,10 @@ export default function RoomCanvas({ onZoneModal, onZoneUseless, period = "day",
     }
   }, [])
 
-  // unmount the loader only after its fade out transition finishes
+  // unmount the loader only after its exit transition finishes
   useEffect(() => {
     if (!assetsReady) return
-    const timeout = setTimeout(() => setLoaderVisible(false), LOADER_FADE_MS)
+    const timeout = setTimeout(() => setLoaderVisible(false), LOADER_EXIT_MS)
     return () => clearTimeout(timeout)
   }, [assetsReady])
 
@@ -768,12 +827,12 @@ export default function RoomCanvas({ onZoneModal, onZoneUseless, period = "day",
 
       if (needsRender) forceRender()
 
-      draw(ctx)
+      draw(ctx, now)
 
       raf = requestAnimationFrame(step)
     }
 
-    function draw(ctx) {
+    function draw(ctx, now) {
       ctx.clearRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT)
 
       const roomImage = imagesRef.current[IMAGE_SOURCES.room]
@@ -812,6 +871,10 @@ export default function RoomCanvas({ onZoneModal, onZoneUseless, period = "day",
       for (const item of DECOR) {
         const image = imagesRef.current[item.src]
         if (!image) continue
+        if (item.id === CAT_ZONE_ID) {
+          drawCat(ctx, image, item, getCatPose(catRef.current, now, reducedMotion))
+          continue
+        }
         ctx.drawImage(image, item.x, item.y, item.width, item.height)
       }
 
@@ -838,10 +901,11 @@ export default function RoomCanvas({ onZoneModal, onZoneUseless, period = "day",
 
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
-  }, [arcadeClosing, arcadeFocused, computerClosing, computerFocused, period, photoFrameClosing, photoFrameFocused, photoFrameZone, speakerClosing, speakerFocused, windowClosing, windowFocused])
+  }, [arcadeClosing, arcadeFocused, catRef, computerClosing, computerFocused, period, photoFrameClosing, photoFrameFocused, photoFrameZone, reducedMotion, speakerClosing, speakerFocused, windowClosing, windowFocused])
 
   const speakerCenter = getZoneCenter(speakerZone, null)
   const computerCenter = getZoneCenter(computerZone, null)
+  const catZone = ZONES.find((zone) => zone.id === CAT_ZONE_ID)
   // a fresh object each render, the camera clamps its center in place
   const computerFocusCenter = getComputerFocusCenter(computerZone, computerCenter)
   const computerFocusZoom = getComputerFocusZoom(computerZone, screenSize)
@@ -1223,6 +1287,25 @@ return (
           role="img"
           aria-label="An explorable room with furniture and hidden interactions"
         />
+        {!isAnyFocusActive ? (
+          <div className={styles.musicNotesLayer} style={cameraTransformStyle}>
+            <div
+              className={styles.musicNotesWorld}
+              style={{
+                width: WORLD_WIDTH,
+                height: WORLD_HEIGHT,
+                transform: `scale(${stageWidth / WORLD_WIDTH}, ${stageHeight / WORLD_HEIGHT})`
+              }}
+            >
+              <CatReaction
+                reaction={catReaction}
+                x={catZone.x + catZone.width / 2}
+                y={catZone.y}
+                reducedMotion={reducedMotion}
+              />
+            </div>
+          </div>
+        ) : null}
         {isSpeakerPlaying && !reducedMotion ? (
           <div className={styles.musicNotesLayer} style={cameraTransformStyle} aria-hidden="true">
             <div
@@ -1343,65 +1426,12 @@ return (
         </button>
       ) : null}
       {loaderVisible ? (
-        <div
-          className={
-            assetsReady
-              ? styles.loaderOverlay + " " + styles.loaderHidden
-              : styles.loaderOverlay
-          }
-          role="status"
-          aria-live="polite"
-        >
-          {/* Fire sparks floating in background */}
-          {!reducedMotion ? (
-            <div className={styles.sparksContainer} aria-hidden="true">
-              {Array.from({ length: 12 }).map((_, i) => (
-                <span key={i} className={styles.spark} />
-              ))}
-            </div>
-          ) : null}
-          <div className={styles.loaderContent}>
-            {/* Subtle OM background symbol */}
-            <div
-              className={
-                reducedMotion
-                  ? styles.loaderOm + " " + styles.loaderStill
-                  : styles.loaderOm
-              }
-              aria-hidden="true"
-            >
-              ॐ
-            </div>
-            <svg
-              className={
-                reducedMotion
-                  ? styles.loaderDiya + " " + styles.loaderStill
-                  : styles.loaderDiya
-              }
-              viewBox="0 0 60 74"
-              aria-hidden="true"
-            >
-              <ellipse cx="30" cy="60" rx="25" ry="8" className={styles.diyaBase} />
-              <path
-                d="M30 47 C21 39 23 27 30 18 C37 27 39 39 30 47 Z"
-                className={styles.diyaFlame}
-              />
-            </svg>
-            <p className={styles.loaderText}>Drawing assets</p>
-            <div
-              className={
-                reducedMotion
-                  ? styles.loaderDots + " " + styles.loaderDotsStatic
-                  : styles.loaderDots
-              }
-              aria-hidden="true"
-            >
-              <span></span>
-              <span></span>
-              <span></span>
-            </div>
-          </div>
-        </div>
+        <RoomLoader
+          progress={loadProgress}
+          holdMs={loaderHoldMs}
+          isLeaving={assetsReady}
+          reducedMotion={reducedMotion}
+        />
       ) : null}
     </div>
   )

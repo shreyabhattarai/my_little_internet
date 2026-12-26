@@ -1,0 +1,278 @@
+/* The loader is always a night scene, so its colours ignore the day and dusk themes */
+
+@property --loader-reveal {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: -90px;
+}
+
+.overlay {
+  --flame-y: 42%;
+  --ring-size: min(330px, 86vw);
+  --loader-reveal: -90px;
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 18%, rgba(122, 38, 42, 0.3), transparent 62%),
+    linear-gradient(180deg, #150a10 0%, #07070c 75%);
+  -webkit-mask-image: radial-gradient(circle at 50% var(--flame-y), transparent var(--loader-reveal), #000 calc(var(--loader-reveal) + 90px));
+  mask-image: radial-gradient(circle at 50% var(--flame-y), transparent var(--loader-reveal), #000 calc(var(--loader-reveal) + 90px));
+}
+
+/* opacity finishes the exit in browsers that cannot animate the mask radius */
+.leaving {
+  --loader-reveal: 160vmax;
+  opacity: 0;
+  pointer-events: none;
+  transition: --loader-reveal 900ms cubic-bezier(0.5, 0, 0.8, 0.6), opacity 300ms ease 600ms;
+}
+
+.glow,
+.mandala,
+.om,
+.diya,
+.burst {
+  position: absolute;
+  left: 50%;
+  top: var(--flame-y);
+  pointer-events: none;
+}
+
+.glow {
+  width: 640px;
+  height: 640px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 168, 62, 0.34), rgba(255, 120, 40, 0.1) 35%, transparent 68%);
+  opacity: calc(0.35 + var(--progress) * 0.65);
+  transform: translate(-50%, -50%) scale(calc(0.5 + var(--progress) * 0.5));
+}
+
+.mandala {
+  width: var(--ring-size);
+  height: var(--ring-size);
+  fill: none;
+  stroke: #ffc86f;
+  stroke-width: 0.7;
+  opacity: calc(0.08 + var(--progress) * 0.14);
+  transform: translate(-50%, -50%);
+  animation: mandalaTurn 40s linear infinite;
+}
+
+.om {
+  font-size: 170px;
+  line-height: 1;
+  color: #ffc86f;
+  opacity: 0.09;
+  text-shadow: 0 0 16px rgba(232, 163, 61, 0.35);
+  user-select: none;
+  transform: translate(-50%, -50%);
+  animation: omPulse 4s ease-in-out infinite;
+}
+
+/* offset puts the middle of the flame on --flame-y */
+.diya {
+  width: 160px;
+  height: 150px;
+  overflow: visible;
+  transform: translate(-50%, -58px);
+}
+
+.flameGrow {
+  transform-origin: 80px 87px;
+  transform: scale(calc(0.4 + var(--progress) * 0.6));
+}
+
+.flameFlicker {
+  transform-origin: 80px 87px;
+  filter: drop-shadow(0 0 10px rgba(255, 160, 56, 0.75));
+  animation: flicker 1.7s ease-in-out infinite;
+}
+
+.embers {
+  position: absolute;
+  left: 50%;
+  top: var(--flame-y);
+  pointer-events: none;
+}
+
+.embers span {
+  position: absolute;
+  border-radius: 50%;
+  background: #ffd27a;
+  box-shadow: 0 0 6px #ff7700, 0 0 10px #ffb648;
+  opacity: 0;
+  animation: ember 3s ease-out infinite;
+}
+
+.status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--flame-y) + var(--ring-size) / 2 + 16px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.caption {
+  margin: 0;
+  color: #f6efe2;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  text-align: center;
+  animation: captionIn 220ms ease-out;
+}
+
+.garland {
+  width: min(216px, 80vw);
+  height: auto;
+  overflow: visible;
+}
+
+.thread {
+  fill: none;
+  stroke: rgba(246, 239, 226, 0.28);
+  stroke-width: 1;
+}
+
+.bloom circle {
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  transition: fill 200ms ease, stroke 200ms ease;
+}
+
+.petalOuter {
+  fill: #150a10;
+  stroke: rgba(255, 200, 111, 0.3);
+  stroke-dasharray: 0.1 4.6;
+}
+
+.petalInner,
+.petalCore {
+  fill: transparent;
+  stroke: none;
+}
+
+.bloomOpen {
+  animation: bloomPop 320ms ease-out;
+}
+
+.bloomOpen .petalOuter {
+  fill: #f28c18;
+  stroke: #f28c18;
+  stroke-width: 3.6;
+}
+
+.bloomOpen .petalInner {
+  fill: #ffb52e;
+}
+
+.bloomOpen .petalCore {
+  fill: #ffe08a;
+}
+
+.burst {
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 30%, rgba(255, 205, 120, 0.75) 52%, transparent 70%);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.2);
+}
+
+.leaving .burst {
+  animation: burst 900ms ease-in forwards;
+}
+
+.still,
+.still * {
+  animation: none !important;
+}
+
+/* outranks the global reduced motion rule to keep a gentle fade */
+.still.leaving {
+  --loader-reveal: -90px;
+  transition: opacity 420ms ease !important;
+}
+
+@media (max-height: 460px) {
+  .overlay {
+    --flame-y: 36%;
+    --ring-size: min(230px, 86vw);
+  }
+}
+
+@keyframes mandalaTurn {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes omPulse {
+  0%, 100% {
+    opacity: 0.06;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    opacity: 0.12;
+    transform: translate(-50%, -50%) scale(1.03);
+  }
+}
+
+@keyframes flicker {
+  0%, 100% {
+    transform: scale(1, 1) rotate(0deg);
+  }
+  25% {
+    transform: scale(0.94, 1.06) rotate(-2deg);
+  }
+  50% {
+    transform: scale(1.05, 0.94) rotate(2deg);
+  }
+  75% {
+    transform: scale(0.97, 1.03) rotate(-1deg);
+  }
+}
+
+@keyframes ember {
+  0% {
+    opacity: 0;
+    transform: translate(0, -10px) scale(1);
+  }
+  20% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), -180px) scale(0.2);
+  }
+}
+
+@keyframes captionIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes bloomPop {
+  50% {
+    transform: scale(1.35);
+  }
+}
+
+@keyframes burst {
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(9);
+  }
+}
