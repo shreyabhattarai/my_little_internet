@@ -26,6 +26,8 @@ wired into the room yet.
   folders, picked up automatically, no code changes needed
 - Floating music notes stay anchored to the speaker as the room scales
   with browser zoom, screen size, and camera movement
+- Speaker controls sit directly below the radio, with a 280-620px width
+  range (limited by screen width) and scrolling when vertical space is tight
 - A window and a photo frame with their own focused camera views
 - A bookshelf and a desk feed with small personal content
 - A hidden key sequence easter egg

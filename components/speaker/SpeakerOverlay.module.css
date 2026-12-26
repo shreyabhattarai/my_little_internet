@@ -10,7 +10,11 @@
 
 width: 100%;
 max-width: 620px;
-overflow: hidden;
+max-height: var(--speaker-overlay-max-height);
+overflow-x: hidden;
+overflow-y: auto;
+overscroll-behavior: contain;
+touch-action: pan-y;
 border: 2px solid var(--retro-border);
 border-radius: 9px;
 background: var(--retro-bg);
@@ -20,6 +24,9 @@ box-shadow: 0 14px 28px rgba(0, 0, 0, 0.32);
 }
 
 .chromeBar {
+position: sticky;
+top: 0;
+z-index: 1;
 height: 32px;
 padding: 0 8px;
 display: flex;

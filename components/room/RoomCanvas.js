@@ -15,6 +15,7 @@ import {
   getZoneCenter,
   resolveBackToRoomButtonStyle,
   resolveOverlayAnchorStyle,
+  resolveSpeakerOverlayStyle,
   resolveWindowControlsStyle
 } from "@/lib/cameraFocus"
 import {
@@ -226,6 +227,14 @@ export default function RoomCanvas({ onZoneModal, onZoneUseless, period = "day",
   const [isSpeakerPlaying, setIsSpeakerPlaying] = useState(false)
   const [viewportSize, setViewportSize] = useState({ width: WORLD_WIDTH, height: WORLD_HEIGHT })
   const [screenSize, setScreenSize] = useState({ width: WORLD_WIDTH, height: WORLD_HEIGHT })
+  const previousCameraSizeRef = useRef({ screenSize, viewportSize })
+  const isCameraResizing =
+    previousCameraSizeRef.current.screenSize !== screenSize ||
+    previousCameraSizeRef.current.viewportSize !== viewportSize
+
+  useEffect(() => {
+    previousCameraSizeRef.current = { screenSize, viewportSize }
+  }, [screenSize, viewportSize])
 
   const speakerZone = ZONES.find((zone) => zone.id === SPEAKER_ZONE_ID)
   const computerZone = ZONES.find((zone) => zone.id === COMPUTER_ZONE_ID)
@@ -945,6 +954,7 @@ export default function RoomCanvas({ onZoneModal, onZoneUseless, period = "day",
 
   const animateCamera =
     !reducedMotion &&
+    !(isSpeakerTransitioning && isCameraResizing) &&
     (
       speakerFocused ||
       speakerClosing ||
@@ -975,10 +985,15 @@ export default function RoomCanvas({ onZoneModal, onZoneUseless, period = "day",
     pointerEvents: shouldShowRotatePrompt ? "none" : "auto"
   }
 
-  const speakerOverlayStyle = useMemo(
-    () => resolveOverlayAnchorStyle("speaker", screenSize),
-    [screenSize]
-  )
+  const speakerOverlayStyle = resolveSpeakerOverlayStyle({
+    screenSize,
+    viewportSize,
+    stageSize: { width: stageWidth, height: stageHeight },
+    worldSize: { width: WORLD_WIDTH, height: WORLD_HEIGHT },
+    camera: { shiftX: Math.round(shiftX), shiftY: Math.round(shiftY), zoom },
+    zone: speakerZone
+  })
+  if (isCameraResizing) speakerOverlayStyle.transition = "none"
 
   const speakerMusicOrigin = useMemo(() => {
     if (!speakerZone) {
